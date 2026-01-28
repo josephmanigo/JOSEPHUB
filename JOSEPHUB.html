@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JOSEPHUB - Cloud Gaming Notepad</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0c10;
+            --panel-bg: #1f2833;
+            --neon-cyan: #66fcf1;
+            --neon-hover: #45a29e;
+            --text-color: #c5c6c7;
+            --error-color: #ff4c4c;
+            --success-color: #00ff00;
+            --font-display: 'Orbitron', sans-serif;
+            --font-code: 'Roboto Mono', monospace;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            font-family: var(--font-code);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1000px;
+            background: var(--panel-bg);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 0 20px rgba(102, 252, 241, 0.1), 
+                        inset 0 0 50px rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            position: relative;
+        }
+
+        .container::before {
+            content: " ";
+            display: block;
+            position: absolute;
+            top: 0; left: 0; bottom: 0; right: 0;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.06), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.06));
+            background-size: 100% 2px, 3px 100%;
+            pointer-events: none;
+            z-index: 999;
+            border-radius: 15px;
+            opacity: 0.3;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            border-bottom: 2px solid var(--neon-cyan);
+            padding-bottom: 1rem;
+        }
+
+        h1 {
+            font-family: var(--font-display);
+            color: var(--neon-cyan);
+            font-size: 3rem;
+            margin: 0;
+            letter-spacing: 5px;
+            text-shadow: 0 0 10px var(--neon-cyan);
+        }
+
+        .config-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 0.8rem;
+            color: var(--neon-cyan);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input {
+            background-color: #0b0c10;
+            border: 1px solid var(--neon-hover);
+            color: var(--text-color);
+            padding: 10px;
+            font-family: var(--font-code);
+            font-size: 1rem;
+            border-radius: 5px;
+            outline: none;
+            transition: 0.3s;
+        }
+
+        input:focus {
+            box-shadow: 0 0 10px var(--neon-cyan);
+            border-color: var(--neon-cyan);
+        }
+
+        .editor-container {
+            margin-bottom: 1.5rem;
+        }
+
+        textarea {
+            width: 100%;
+            height: 400px;
+            background-color: #0b0c10;
+            border: 1px solid var(--neon-hover);
+            color: var(--text-color);
+            font-family: var(--font-code);
+            font-size: 1rem;
+            padding: 15px;
+            border-radius: 5px;
+            resize: vertical;
+            outline: none;
+            box-sizing: border-box; 
+        }
+
+        textarea:focus {
+            box-shadow: 0 0 15px rgba(102, 252, 241, 0.2);
+            border-color: var(--neon-cyan);
+        }
+
+        .controls {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-start;
+            flex-wrap: wrap;
+        }
+
+        button {
+            background: transparent;
+            border: 2px solid var(--neon-cyan);
+            color: var(--neon-cyan);
+            padding: 10px 25px;
+            font-family: var(--font-display);
+            font-size: 1rem;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            font-weight: bold;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: var(--neon-cyan);
+            transition: all 0.3s ease;
+            z-index: -1;
+        }
+
+        button:hover {
+            color: #0b0c10;
+            box-shadow: 0 0 20px var(--neon-cyan);
+        }
+
+        button:hover::before {
+            left: 0;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        button#clear-btn {
+            border-color: var(--error-color);
+            color: var(--error-color);
+        }
+
+        button#clear-btn::before {
+            background: var(--error-color);
+        }
+
+        button#clear-btn:hover {
+            color: #0b0c10;
+            box-shadow: 0 0 20px var(--error-color);
+        }
+
+        .status-bar {
+            margin-top: 1.5rem;
+            padding: 10px;
+            border-radius: 5px;
+            background: #0b0c10;
+            border-left: 5px solid transparent;
+            min-height: 24px;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .status-idle { border-color: #555; color: #777; }
+        .status-loading { border-color: var(--neon-cyan); color: var(--neon-cyan); animation: pulse 1.5s infinite; }
+        .status-success { border-color: var(--success-color); color: var(--success-color); }
+        .status-error { border-color: var(--error-color); color: var(--error-color); }
+
+        @keyframes pulse {
+            0% { opacity: 0.6; }
+            50% { opacity: 1; }
+            100% { opacity: 0.6; }
+        }
+
+        @media (max-width: 768px) {
+            .config-panel { grid-template-columns: 1fr; }
+            .controls { justify-content: center; }
+            h1 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>JOSEPHUB</h1>
+    </header>
+
+    <div class="config-panel">
+        <div class="input-group">
+            <label for="github-token">GitHub Token (PAT)</label>
+            <input type="password" id="github-token">
+        </div>
+        <div class="input-group">
+            <label for="repo-path">Owner/Repo Name</label>
+            <input type="text" id="repo-path">
+        </div>
+    </div>
+
+    <div class="input-group" style="margin-bottom: 1.5rem;">
+        <label for="filename">File Name</label>
+        <input type="text" id="filename" value="notes.txt">
+    </div>
+
+    <div class="editor-container">
+        <textarea id="editor" spellcheck="false"></textarea>
+    </div>
+
+    <div class="controls">
+        <button onclick="loadFile()">Load File</button>
+        <button onclick="saveFile()">Save File</button>
+        <button id="clear-btn" onclick="clearText()">Clear Text</button>
+    </div>
+
+    <div id="status" class="status-bar status-idle">
+        > SYSTEM READY
+    </div>
+</div>
+
+<script>
+    function updateStatus(message, type) {
+        const statusEl = document.getElementById('status');
+        statusEl.className = `status-bar status-${type}`;
+        statusEl.textContent = `> ${message.toUpperCase()}`;
+        
+        if(type === 'success' || type === 'error') {
+            setTimeout(() => {
+                statusEl.className = 'status-bar status-idle';
+                statusEl.textContent = '> SYSTEM READY';
+            }, 5000);
+        }
+    }
+
+    function utf8_to_b64(str) {
+        return window.btoa(unescape(encodeURIComponent(str)));
+    }
+
+    function b64_to_utf8(str) {
+        return decodeURIComponent(escape(window.atob(str)));
+    }
+
+    async function getFileSha(owner, repo, path, token) {
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
+        try {
+            const response = await fetch(url, {
+                headers: {
+                    'Authorization': `token ${token}`,
+                    'Accept': 'application/vnd.github.v3+json'
+                }
+            });
+            if (response.ok) {
+                const data = await response.json();
+                return data.sha;
+            }
+            return null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    async function loadFile() {
+        const token = document.getElementById('github-token').value.trim();
+        const repoPath = document.getElementById('repo-path').value.trim();
+        const filename = document.getElementById('filename').value.trim();
+        const editor = document.getElementById('editor');
+
+        if (!token || !repoPath || !filename) {
+            updateStatus('Missing Token, Repository, or Filename', 'error');
+            return;
+        }
+
+        const [owner, repo] = repoPath.split('/');
+        if (!owner || !repo) {
+            updateStatus('Invalid Repo Format (use owner/repo)', 'error');
+            return;
+        }
+
+        updateStatus('Accessing Cloud Storage...', 'loading');
+        const url = `https://api.github.com/repos/${owner}/${repo}/contents/${filename}`;
+
+        try {
+            const response = await fetch(url, {
+                method: 'GET',
+                headers: {
+                    'Authorization': `token ${token}`,
+                    'Accept': 'application/vnd.github.v3+json'
+                }
+            });
+
+            if (response.status === 404) {
+                updateStatus('File Not Found - Ready to Create', 'error');
+                editor.value = ""; 
+                return;
+            }
+
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+            const data = await response.json();
+            
+            const cleanContent = data.content.replace(/\n/g, '');
+            editor.value = b64_to_utf8(cleanContent);
+            
+            updateStatus('File Loaded Successfully', 'success');
+
+        } catch (error) {
+            console.error(error);
+            updateStatus(`Load Failed: ${error.message}`, 'error');
+        }
+    }
+
+    async function saveFile() {
+        const token = document.getElementById('github-token').value.trim();
+        const repoPath = document.getElementById('repo-path').value.trim();
+        const filename = document.getElementById('filename').value.trim();
+        const content = document.getElementById('editor').value;
+
+        if (!token || !repoPath || !filename) {
+            updateStatus('Missing Configuration', 'error');
+            return;
+        }
+
+        const [owner, repo] = repoPath.split('/');
+        updateStatus('Initiating Upload Protocol...', 'loading');
+
+        try {
+            const sha = await getFileSha(owner, repo, filename, token);
+
+            const payload = {
+                message: `Update ${filename} via JOSEPHUB`,
+                content: utf8_to_b64(content)
+            };
+
+            if (sha) {
+                payload.sha = sha;
+            }
+
+            const url = `https://api.github.com/repos/${owner}/${repo}/contents/${filename}`;
+            const response = await fetch(url, {
+                method: 'PUT',
+                headers: {
+                    'Authorization': `token ${token}`,
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                const errData = await response.json();
+                throw new Error(errData.message || `HTTP ${response.status}`);
+            }
+
+            updateStatus('Data Saved to Cloud Core', 'success');
+
+        } catch (error) {
+            console.error(error);
+            updateStatus(`Save Failed: ${error.message}`, 'error');
+        }
+    }
+
+    function clearText() {
+        document.getElementById('editor').value = '';
+        updateStatus('Editor Buffer Cleared', 'success');
+    }
+</script>
+
+</body>
+</html>
